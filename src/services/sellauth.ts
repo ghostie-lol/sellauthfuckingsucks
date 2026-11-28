@@ -102,11 +102,27 @@ export class SellAuthClient {
     type: 'percentage' | 'fixed';
     global: boolean;
   }) {
-    const res = await this.api.post(
-      `/shops/${config.sellauth.shopId}/coupons`,
-      data
-    );
-    return res.data;
+    try {
+      const res = await this.api.post(
+        `/shops/${config.sellauth.shopId}/coupons`,
+        data
+      );
+      return res.data;
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        // Log only response diagnostics. Never log Axios config or request headers,
+        // because they contain the SellAuth bearer token.
+        console.error('[SellAuth] Coupon creation request failed:', {
+          status: error.response?.status ?? null,
+          response: error.response?.data ?? null,
+          method: error.config?.method ?? 'post',
+          path: error.config?.url ?? '/coupons',
+        });
+      } else {
+        console.error('[SellAuth] Coupon creation failed with a non-Axios error:', error);
+      }
+      throw error;
+    }
   }
 
   // --- Affiliates ---
