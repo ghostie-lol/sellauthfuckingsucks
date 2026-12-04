@@ -132,6 +132,33 @@ const commands = [
     ),
 
   new SlashCommandBuilder()
+    .setName('giveaway')
+    .setDescription('Start a giveaway')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addStringOption(option =>
+      option.setName('prize').setDescription('What the winner receives').setRequired(true).setMaxLength(100)
+    )
+    .addStringOption(option =>
+      option.setName('type').setDescription('Giveaway type').setRequired(true)
+        .addChoices(
+          { name: 'Buyer giveaway (SellAuth key)', value: 'buyer' },
+          { name: 'Other giveaway', value: 'other' }
+        )
+    )
+    .addIntegerOption(option =>
+      option.setName('winners').setDescription('Number of winners').setRequired(true).setMinValue(1).setMaxValue(20)
+    )
+    .addIntegerOption(option =>
+      option.setName('duration').setDescription('Duration in minutes').setRequired(true).setMinValue(1).setMaxValue(10080)
+    )
+    .addStringOption(option =>
+      option.setName('product_id').setDescription('SellAuth product ID (required for buyer giveaways)').setRequired(false)
+    )
+    .addStringOption(option =>
+      option.setName('variant_id').setDescription('SellAuth variant ID (required for buyer giveaways)').setRequired(false)
+    ),
+
+  new SlashCommandBuilder()
     .setName('keygen')
     .setDescription('Generate license keys')
     .addSubcommand(subcommand =>
