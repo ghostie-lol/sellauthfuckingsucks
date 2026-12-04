@@ -1452,17 +1452,13 @@ export async function handleCommandInteraction(
         const type = interaction.options.getString('type', true) as 'buyer' | 'other';
         const winnerCount = interaction.options.getInteger('winners', true);
         const durationMinutes = interaction.options.getInteger('duration', true);
-        const productIdRaw = interaction.options.getString('product_id');
-        const variantId = interaction.options.getString('variant_id');
-        const productId = productIdRaw ? Number(productIdRaw) : NaN;
+        // Fixed B4 Mods SellAuth giveaway product and variant.
+        const productId = 914527;
+        const variantId = '1796814';
 
         if (!prize || prize.length > 100 || !Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > 20 ||
             !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 10080) {
           await interaction.reply({ ...privateReply, content: 'Enter a valid prize, 1–20 winners, and a duration from 1 to 10080 minutes.' });
-          return;
-        }
-        if (type === 'buyer' && (!Number.isSafeInteger(productId) || productId <= 0 || !variantId || !/^\d+$/.test(variantId) || Number(variantId) <= 0)) {
-          await interaction.reply({ ...privateReply, content: 'Buyer giveaways need a valid SellAuth product_id and variant_id.' });
           return;
         }
         if (!interaction.channel || !interaction.channel.isTextBased() || !('send' in interaction.channel)) {
