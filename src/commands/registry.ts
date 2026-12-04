@@ -1441,6 +1441,111 @@ export async function handleCommandInteraction(
         return;
       }
 
+      // /giveaway: button-entry giveaway with winner DMs.
+      case 'giveaway': {
+        if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+          await interaction.reply({ ...privateReply, content: 'Only server administrators can start giveaways.' });
+          return;
+        }
+
+        const prize = interaction.options.getString('prize', true).trim();
+        const type = interaction.options.getString('type', true) as 'buyer' | 'other';
+        const winnerCount = interaction.options.getInteger('winners', true);
+        const durationMinutes = interaction.options.getInteger('duration', true);
+        const productIdRaw = interaction.options.getString('product_id');
+        const variantId = interaction.options.getString('variant_id');
+        const productId = productIdRaw ? Number(productIdRaw) : NaN;
+
+        if (!prize || prize.length > 100 || !Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > 20 ||
+            !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 10080) {
+          await interaction.reply({ ...privateReply, content: 'Enter a valid prize, 1–20 winners, and a duration from 1 to 10080 minutes.' });
+          return;
+        }
+        if (type === 'buyer' && (!Number.isSafeInteger(productId) || productId <= 0 || !variantId || !/^\\d+$/.test(variantId) || Number(variantId) <= 0)) {
+          await interaction.reply({ ...privateReply, content: 'Buyer giveaways need a valid SellAuth product_id and variant_id.' });
+          return;
+        }
+        if (!interaction.channel || !interaction.channel.isTextBased() || !('send' in interaction.channel)) {
+          await interaction.reply({ ...privateReply, content: 'I cannot post a giveaway in this channel.' });
+          return;
+        }
+
+        const joinButton = new ButtonBuilder()
+          .setCustomId('b4_giveaway_enter')
+          .setLabel('Enter Giveaway')
+          .setStyle(ButtonStyle.Success);
+        const row = new ActionRowBuilder<ButtonBuilder>().addComponents(joinButton);
+        const endAt = Date.now() + durationMinutes * 60_000;
+        const giveawayEmbed = new EmbedBuilder()
+          .setTitle('🎉 B4 REDEEMER GIVEAWAY')
+          .setColor(0xe53935)
+          .setDescription(`**Prize:** ${prize}\\n**Type:** ${type === 'buyer' ? 'Buyer giveaway' : 'Other giveaway'}\\n**Winners:** ${winnerCount}\\n**Entries:** 0\\n**Ends:** <t:${Math.floor(endAt / 1000)}:R>`)
+          .setFooter({ text: 'Click Enter Giveaway to participate' })
+          .setTimestamp();
+
+        await interaction.deferReply(privateReply);
+        const giveawayMessage = await interaction.channel.send({ embeds: [giveawayEmbed], components: [row] });
+        await interaction.editReply(`Giveaway posted: <#${interaction.channel.id}> (message ${giveawayMessage.id})`);
+
+        const entrants = new Map<string, any>();
+        const collector = giveawayMessage.createMessageComponentCollector({
+          componentType: 2,
+          time: durationMinutes * 60_000,
+        });
+        collector.on('collect', async (entry: any) => {
+          if (entrants.has(entry.user.id)) {
+            await entry.reply({ content: 'You already entered this giveaway.', flags: MessageFlags.Ephemeral });
+            return;
+          }
+          entrants.set(entry.user.id, entry.user);
+          await entry.reply({ content: 'You are entered. Good luck!', flags: MessageFlags.Ephemeral });
+          const updated = EmbedBuilder.from(giveawayMessage.embeds[0])
+            .setDescription(`**Prize:** ${prize}\\n**Type:** ${type === 'buyer' ? 'Buyer giveaway' : 'Other giveaway'}\\n**Winners:** ${winnerCount}\\n**Entries:** ${entrants.size}\\n**Ends:** <t:${Math.floor(endAt / 1000)}:R>`);
+          await giveawayMessage.edit({ embeds: [updated] }).catch(console.error);
+        });
+
+        collector.on('end', async () => {
+          const participants = [...entrants.values()];
+          const shuffled = participants.sort(() => Math.random() - 0.5);
+          const winners = shuffled.slice(0, Math.min(winnerCount, shuffled.length));
+          const finalEmbed = EmbedBuilder.from(giveawayMessage.embeds[0])
+            .setTitle('🎉 GIVEAWAY ENDED')
+            .setColor(winners.length ? 0x2ecc71 : 0x747f8d)
+            .setDescription(`**Prize:** ${prize}\\n**Entries:** ${participants.length}\\n**Winners:** ${winners.length ? winners.map((winner: any) => `<@${winner.id}>`).join(', ') : 'No valid entries'}`);
+          await giveawayMessage.edit({ embeds: [finalEmbed], components: [] }).catch(console.error);
+
+          if (!winners.length) return;
+          let winnerKeys: string[] = [];
+          if (type === 'buyer') {
+            winnerKeys = winners.map(() =>
+              `b4mods-${randomBytes(4).toString('hex').toUpperCase()}-${randomBytes(4).toString('hex').toUpperCase()}`
+            );
+            try {
+              await sellauth.appendKeys(productId, variantId!, winnerKeys);
+              await LicenseStore.registerKeys(winnerKeys);
+            } catch (error) {
+              console.error('[Giveaway] Could not issue buyer giveaway keys:', error);
+              for (const winner of winners) {
+                await winner.send(`You won **${prize}**, but the B4 Redeemer could not issue your key. Please contact a server administrator.`).catch(() => undefined);
+              }
+              return;
+            }
+          }
+
+          for (let index = 0; index < winners.length; index++) {
+            const winner = winners[index];
+            try {
+              await winner.send(type === 'buyer'
+                ? `🎉 You won **${prize}** in the B4 Mods giveaway!\\nYour one-time redemption key is: \`${winnerKeys[index]}\`\\nUse /redeem in the server to claim your buyer role.`
+                : `🎉 You won **${prize}** in the B4 Mods giveaway! Contact the giveaway host for your prize.`);
+            } catch (error) {
+              console.error(`[Giveaway] Could not DM winner ${winner.id}:`, error);
+            }
+          }
+        });
+        return;
+      }
+
       // Coupon listing and creation are restricted to Discord administrators.
       case 'coupon': {
         if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
