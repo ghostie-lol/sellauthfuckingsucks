@@ -1461,7 +1461,7 @@ export async function handleCommandInteraction(
           await interaction.reply({ ...privateReply, content: 'Enter a valid prize, 1–20 winners, and a duration from 1 to 10080 minutes.' });
           return;
         }
-        if (type === 'buyer' && (!Number.isSafeInteger(productId) || productId <= 0 || !variantId || !/^\\d+$/.test(variantId) || Number(variantId) <= 0)) {
+        if (type === 'buyer' && (!Number.isSafeInteger(productId) || productId <= 0 || !variantId || !/^\d+$/.test(variantId) || Number(variantId) <= 0)) {
           await interaction.reply({ ...privateReply, content: 'Buyer giveaways need a valid SellAuth product_id and variant_id.' });
           return;
         }
@@ -1479,7 +1479,7 @@ export async function handleCommandInteraction(
         const giveawayEmbed = new EmbedBuilder()
           .setTitle('🎉 B4 REDEEMER GIVEAWAY')
           .setColor(0xe53935)
-          .setDescription(`**Prize:** ${prize}\\n**Type:** ${type === 'buyer' ? 'Buyer giveaway' : 'Other giveaway'}\\n**Winners:** ${winnerCount}\\n**Entries:** 0\\n**Ends:** <t:${Math.floor(endAt / 1000)}:R>`)
+          .setDescription(`**Prize:** ${prize}\n**Type:** ${type === 'buyer' ? 'Buyer giveaway' : 'Other giveaway'}\n**Winners:** ${winnerCount}\n**Entries:** 0\n**Ends:** <t:${Math.floor(endAt / 1000)}:R>`)
           .setFooter({ text: 'Click Enter Giveaway to participate' })
           .setTimestamp();
 
@@ -1500,7 +1500,7 @@ export async function handleCommandInteraction(
           entrants.set(entry.user.id, entry.user);
           await entry.reply({ content: 'You are entered. Good luck!', flags: MessageFlags.Ephemeral });
           const updated = EmbedBuilder.from(giveawayMessage.embeds[0])
-            .setDescription(`**Prize:** ${prize}\\n**Type:** ${type === 'buyer' ? 'Buyer giveaway' : 'Other giveaway'}\\n**Winners:** ${winnerCount}\\n**Entries:** ${entrants.size}\\n**Ends:** <t:${Math.floor(endAt / 1000)}:R>`);
+            .setDescription(`**Prize:** ${prize}\n**Type:** ${type === 'buyer' ? 'Buyer giveaway' : 'Other giveaway'}\n**Winners:** ${winnerCount}\n**Entries:** ${entrants.size}\n**Ends:** <t:${Math.floor(endAt / 1000)}:R>`);
           await giveawayMessage.edit({ embeds: [updated] }).catch(console.error);
         });
 
@@ -1511,7 +1511,7 @@ export async function handleCommandInteraction(
           const finalEmbed = EmbedBuilder.from(giveawayMessage.embeds[0])
             .setTitle('🎉 GIVEAWAY ENDED')
             .setColor(winners.length ? 0x2ecc71 : 0x747f8d)
-            .setDescription(`**Prize:** ${prize}\\n**Entries:** ${participants.length}\\n**Winners:** ${winners.length ? winners.map((winner: any) => `<@${winner.id}>`).join(', ') : 'No valid entries'}`);
+            .setDescription(`**Prize:** ${prize}\n**Entries:** ${participants.length}\n**Winners:** ${winners.length ? winners.map((winner: any) => `<@${winner.id}>`).join(', ') : 'No valid entries'}`);
           await giveawayMessage.edit({ embeds: [finalEmbed], components: [] }).catch(console.error);
 
           if (!winners.length) return;
@@ -1536,7 +1536,7 @@ export async function handleCommandInteraction(
             const winner = winners[index];
             try {
               await winner.send(type === 'buyer'
-                ? `🎉 You won **${prize}** in the B4 Mods giveaway!\\nYour one-time redemption key is: \`${winnerKeys[index]}\`\\nUse /redeem in the server to claim your buyer role.`
+                ? `🎉 You won **${prize}** in the B4 Mods giveaway!\nYour one-time redemption key is: \`${winnerKeys[index]}\`\nUse /redeem in the server to claim your buyer role.`
                 : `🎉 You won **${prize}** in the B4 Mods giveaway! Contact the giveaway host for your prize.`);
             } catch (error) {
               console.error(`[Giveaway] Could not DM winner ${winner.id}:`, error);
