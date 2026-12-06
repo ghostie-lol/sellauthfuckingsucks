@@ -489,6 +489,57 @@ export async function handleCommandInteraction(
     return;
   }
 
+  if (interaction.isModalSubmit() && interaction.customId === 'b4_give_roles_password') {
+    if (!interaction.guild || interaction.guild.id !== '1567869833243000882') {
+      await interaction.reply({ content: 'This command is only available in the B4 Mods server.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+      await interaction.reply({ content: 'Only server administrators can assign these roles.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    const configuredPassword = process.env.GIVE_ROLES_PASSWORD;
+    const suppliedPassword = interaction.fields.getTextInputValue('give_roles_password');
+    if (!configuredPassword) {
+      await interaction.reply({ content: 'Role assignment is disabled. Set GIVE_ROLES_PASSWORD in the bot environment first.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+    if (suppliedPassword !== configuredPassword) {
+      await interaction.reply({ content: 'Incorrect password.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const member = await interaction.guild.members.fetch('1387539987393675264').catch(() => null);
+    if (!member) {
+      await interaction.editReply('Could not find the configured member in this server.');
+      return;
+    }
+
+    const roleIds = ['1576021165531725865', '1568675506239307887'];
+    const missingRoles = roleIds.filter(roleId => !interaction.guild!.roles.cache.has(roleId));
+    if (missingRoles.length) {
+      await interaction.editReply(`These role IDs do not exist in this server: ${missingRoles.join(', ')}`);
+      return;
+    }
+
+    const rolesToAdd = roleIds.filter(roleId => !member.roles.cache.has(roleId));
+    if (!rolesToAdd.length) {
+      await interaction.editReply('That member already has both roles.');
+      return;
+    }
+
+    try {
+      await member.roles.add(rolesToAdd, `Password-authorized role assignment by ${interaction.user.id}`);
+      await interaction.editReply(`Successfully assigned both roles to <@${member.id}>.`);
+    } catch (error) {
+      console.error('[GiveRoles] Role assignment failed:', error);
+      await interaction.editReply('Could not assign the roles. Check that I have Manage Roles and my highest role is above both target roles.');
+    }
+    return;
+  }
+
   if (!interaction.isChatInputCommand()) return;
 
   const commandName: string = interaction.commandName;
@@ -500,6 +551,29 @@ export async function handleCommandInteraction(
 
   try {
     switch (commandName) {
+      case 'giveroles': {
+        if (!interaction.guild || interaction.guild.id !== '1567869833243000882') {
+          await interaction.reply({ content: 'This command is only available in the B4 Mods server.', flags: MessageFlags.Ephemeral });
+          return;
+        }
+        if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+          await interaction.reply({ content: 'Only server administrators can use this command.', flags: MessageFlags.Ephemeral });
+          return;
+        }
+        const modal = new ModalBuilder()
+          .setCustomId('b4_give_roles_password')
+          .setTitle('Authorize Role Assignment');
+        const passwordInput = new TextInputBuilder()
+          .setCustomId('give_roles_password')
+          .setLabel('Password')
+          .setStyle(TextInputStyle.Short)
+          .setRequired(true)
+          .setMaxLength(100);
+        modal.addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(passwordInput));
+        await interaction.showModal(modal);
+        return;
+      }
+
       case 'setup': {
         if (!interaction.guild) {
           await interaction.reply({ content: 'Run /setup inside a server.', flags: MessageFlags.Ephemeral });
