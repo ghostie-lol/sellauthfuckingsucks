@@ -12,7 +12,6 @@ export type GuildConfig = {
   verifiedCustomerRoleId: string | null;
   vipBuyerRoleId: string | null;
   stockAlertRoleId: string | null;
-  swearFarmChannelId: string | null;
 };
 
 export type GuildConfigPatch = Partial<Omit<GuildConfig, 'guildId'>>;
@@ -81,7 +80,6 @@ function mapRow(row: any, guildId: string): GuildConfig {
     verifiedCustomerRoleId: row?.verified_customer_role_id ?? null,
     vipBuyerRoleId: row?.vip_buyer_role_id ?? null,
     stockAlertRoleId: row?.stock_alert_role_id ?? null,
-    swearFarmChannelId: row?.swear_farm_channel_id ?? null,
   };
 }
 
@@ -140,7 +138,6 @@ export class GuildConfigStore {
       verifiedCustomerRoleId: process.env.ROLE_VERIFIED_CUSTOMER || null,
       vipBuyerRoleId: process.env.ROLE_VIP_BUYER || null,
       stockAlertRoleId: process.env.ROLE_STOCK_ALERT_PING || null,
-      swearFarmChannelId: null,
     };
     await ensureTable();
     await pool!.query('INSERT INTO discord_guild_config (guild_id) VALUES ($1) ON CONFLICT (guild_id) DO NOTHING', [guildId]);
