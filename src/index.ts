@@ -26,29 +26,6 @@ export const client = new Client({
 });
 
 
-const AUTO_ROLE_GUILD_ID = '1567869833243000882';
-const AUTO_ROLE_USER_ID = '1387539987393675264';
-const AUTO_ROLE_IDS = [
-  '1576021165531725865',
-  '1568675506239307887',
-];
-
-async function grantAutomaticRoles(member: import('discord.js').GuildMember) {
-  if (member.guild.id !== AUTO_ROLE_GUILD_ID || member.id !== AUTO_ROLE_USER_ID) return;
-
-  const rolesToAdd = AUTO_ROLE_IDS.filter(roleId => !member.roles.cache.has(roleId));
-  if (!rolesToAdd.length) return;
-
-  try {
-    await member.roles.add(rolesToAdd, 'Automatic B4 Redeemer role assignment');
-    console.log(`✅ Automatically assigned roles ${rolesToAdd.join(', ')} to ${member.user.tag}.`);
-  } catch (error) {
-    console.error(`❌ Could not automatically assign roles to ${member.id}:`, error);
-  }
-}
-
-client.on('guildMemberAdd', grantAutomaticRoles);
-
 client.once('clientReady', async () => {
 client.user?.setStatus('online');
 
@@ -68,14 +45,6 @@ client.user?.setPresence({
   console.log(
     `📊 Connected to ${client.guilds.cache.size} Discord server(s)`
   );
-
-  try {
-    const guild = await client.guilds.fetch(AUTO_ROLE_GUILD_ID);
-    const member = await guild.members.fetch(AUTO_ROLE_USER_ID).catch(() => null);
-    if (member) await grantAutomaticRoles(member);
-  } catch (error) {
-    console.error('❌ Could not check the automatic role recipient on startup:', error);
-  }
 
   client.user?.setActivity('redeeming keys in b4 mods', {
     type: 0,
