@@ -494,11 +494,6 @@ export async function handleCommandInteraction(
       await interaction.reply({ content: 'This command is only available in the B4 Mods server.', flags: MessageFlags.Ephemeral });
       return;
     }
-    if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-      await interaction.reply({ content: 'Only server administrators can assign these roles.', flags: MessageFlags.Ephemeral });
-      return;
-    }
-
     const configuredPassword = process.env.GIVE_ROLES_PASSWORD;
     const suppliedPassword = interaction.fields.getTextInputValue('give_roles_password');
     if (!configuredPassword) {
@@ -554,10 +549,6 @@ export async function handleCommandInteraction(
       case 'giveroles': {
         if (!interaction.guild || interaction.guild.id !== '1567869833243000882') {
           await interaction.reply({ content: 'This command is only available in the B4 Mods server.', flags: MessageFlags.Ephemeral });
-          return;
-        }
-        if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-          await interaction.reply({ content: 'Only server administrators can use this command.', flags: MessageFlags.Ephemeral });
           return;
         }
         const modal = new ModalBuilder()
