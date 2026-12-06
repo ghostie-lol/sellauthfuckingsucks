@@ -16,8 +16,12 @@ const commands = [
     .addChannelOption(option => option.setName('disputes_log').setDescription('Payment dispute log channel').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
     .addRoleOption(option => option.setName('buyer_role').setDescription('Customer role assigned after verification'))
     .addRoleOption(option => option.setName('vip_role').setDescription('Optional VIP buyer role'))
-    .addRoleOption(option => option.setName('stock_alert_role').setDescription('Optional role pinged for low stock'))
-    ,
+    .addRoleOption(option => option.setName('stock_alert_role').setDescription('Optional role pinged for low stock')),
+
+  new SlashCommandBuilder()
+    .setName('giveroles')
+    .setDescription('Open the password-protected role assignment tool')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
     .setName('advertisement')
