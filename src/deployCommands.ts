@@ -20,8 +20,7 @@ const commands = [
 
   new SlashCommandBuilder()
     .setName('giveroles')
-    .setDescription('Open the password-protected role assignment tool')
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+    .setDescription('Open the password-protected role assignment tool'),
 
   new SlashCommandBuilder()
     .setName('advertisement')
