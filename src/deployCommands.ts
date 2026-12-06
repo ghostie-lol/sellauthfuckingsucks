@@ -17,7 +17,7 @@ const commands = [
     .addRoleOption(option => option.setName('buyer_role').setDescription('Customer role assigned after verification'))
     .addRoleOption(option => option.setName('vip_role').setDescription('Optional VIP buyer role'))
     .addRoleOption(option => option.setName('stock_alert_role').setDescription('Optional role pinged for low stock'))
-    .addChannelOption(option => option.setName('swear_farm_channel').setDescription('Channel used by the Swear Farm feature').addChannelTypes(ChannelType.GuildText)),
+    ,
 
   new SlashCommandBuilder()
     .setName('advertisement')
@@ -370,38 +370,6 @@ const commands = [
             .setDescription('Dispute ID')
             .setRequired(true)
         )
-    ),
-
-  new SlashCommandBuilder()
-    .setName('swearfarm')
-    .setDescription('Manage the server Swear Farm and leaderboard')
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-    .addStringOption(option =>
-      option
-        .setName('action')
-        .setDescription('Start, stop, or view the leaderboard')
-        .setRequired(false)
-        .addChoices(
-          { name: 'Start farm', value: 'start' },
-          { name: 'Stop farm', value: 'stop' },
-          { name: 'View leaderboard', value: 'leaderboard' }
-        )
-    )
-    .addIntegerOption(option =>
-      option
-        .setName('repeat')
-        .setDescription('Number of TF repetitions per post (1-500); updates live')
-        .setRequired(false)
-        .setMinValue(1)
-        .setMaxValue(500)
-    )
-    .addIntegerOption(option =>
-      option
-        .setName('goal')
-        .setDescription('Set the shared server goal')
-        .setRequired(false)
-        .setMinValue(1)
-        .setMaxValue(1000000000)
     ),
 
   new SlashCommandBuilder()
