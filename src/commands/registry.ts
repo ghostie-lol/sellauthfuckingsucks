@@ -20,7 +20,6 @@ import { InvoiceGenerator } from '../services/pdfInvoice.js';
 import { config } from '../config.js';
 import { randomBytes } from 'node:crypto';
 import { LicenseStore } from '../services/licenseStore.js';
-import { SwearFarm } from '../services/swearFarm.js';
 import { GuildConfigStore } from '../services/guildConfig.js';
 
 export async function handleCommandInteraction(
@@ -521,7 +520,6 @@ export async function handleCommandInteraction(
           verifiedCustomerRoleId: interaction.options.getRole('buyer_role')?.id,
           vipBuyerRoleId: interaction.options.getRole('vip_role')?.id,
           stockAlertRoleId: interaction.options.getRole('stock_alert_role')?.id,
-          swearFarmChannelId: interaction.options.getChannel('swear_farm_channel')?.id,
         };
         const hasChanges = Object.values(patch).some(value => value !== undefined);
         const saved = hasChanges
@@ -542,93 +540,12 @@ export async function handleCommandInteraction(
             `Buyer role: ${show(saved.verifiedCustomerRoleId, 'role')}`,
             `VIP role: ${show(saved.vipBuyerRoleId, 'role')}`,
             `Stock alert role: ${show(saved.stockAlertRoleId, 'role')}`,
-            `Swear Farm channel: ${show(saved.swearFarmChannelId, 'channel')}`,
             'Only the options you provide are changed. Run /setup without options to view saved settings.',
           ].join('\n'),
           flags: MessageFlags.Ephemeral,
         });
         return;
       }
-
-      case 'swearfarm': {
-        if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
-          await interaction.reply({ content: 'Only server administrators can control Swear Farm.', flags: MessageFlags.Ephemeral });
-          return;
-        }
-        if (!interaction.guildId || !interaction.guild) {
-          await interaction.reply({ content: 'Swear Farm can only be used inside a server.', flags: MessageFlags.Ephemeral });
-          return;
-        }
-
-        const serverConfig = await GuildConfigStore.get(interaction.guildId);
-        const targetChannelId = serverConfig.swearFarmChannelId;
-        const action = interaction.options.getString('action');
-        const repeat = interaction.options.getInteger('repeat');
-        const goal = interaction.options.getInteger('goal');
-
-        if (action === 'start') {
-          if (!targetChannelId) {
-            await interaction.reply({ content: 'Swear Farm is not configured. Ask an administrator to run /setup and select swear_farm_channel.', flags: MessageFlags.Ephemeral });
-            return;
-          }
-          const state = await SwearFarm.start(interaction.guildId, targetChannelId, interaction.user.id);
-          await interaction.reply({
-            content: `✅ Swear Farm started. It posts only in <#${targetChannelId}> every 30 seconds, with **${state.repeat_count} TFs per post**. Change it any time with the repeat option.`,
-            flags: MessageFlags.Ephemeral,
-          });
-          return;
-        }
-
-        if (action === 'stop') {
-          await SwearFarm.stop(interaction.guildId);
-          await interaction.reply({ content: '🛑 Swear Farm stopped.', flags: MessageFlags.Ephemeral });
-          return;
-        }
-
-        if (action === 'leaderboard') {
-          const { state, rows } = await SwearFarm.getLeaderboard(interaction.guildId);
-          const total = Number(state.total_tf);
-          const target = Number(state.goal);
-          const progress = Math.min(100, Math.floor((total / Math.max(1, target)) * 100));
-          const topUsers = rows.length
-            ? rows.map((entry, index) => `**${index + 1}.** <@${entry.discord_user_id}> — ${Number(entry.total_tf).toLocaleString()} TFs`).join('\n')
-            : 'No leaderboard contributions yet.';
-          const embed = new EmbedBuilder()
-            .setTitle('🌾 Swear Farm • Server Leaderboard')
-            .setColor(0xe53935)
-            .setDescription(`**Server total:** ${total.toLocaleString()} / ${target.toLocaleString()} TFs (**${progress}%**)\n**Status:** ${state.active ? '🟢 Running' : '🔴 Stopped'}\n**Repeat count:** ${state.repeat_count} TFs per post`)
-            .addFields({ name: 'Top Contributors', value: topUsers.slice(0, 1024) })
-            .setFooter({ text: 'B4 Redeemer • Server-specific leaderboard' })
-            .setTimestamp();
-          await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
-          return;
-        }
-
-        if (repeat !== null) {
-          const state = await SwearFarm.setRepeat(interaction.guildId, repeat, interaction.user.id);
-          await interaction.reply({
-            content: `✅ Repeat count updated to **${state.repeat_count} TFs per post**. ${state.active ? 'The running farm will use this count on its next post.' : 'The farm is stopped; use /swearfarm action:start when ready.'}`,
-            flags: MessageFlags.Ephemeral,
-          });
-          return;
-        }
-
-        if (goal !== null) {
-          const state = await SwearFarm.setGoal(interaction.guildId, goal);
-          await interaction.reply({
-            content: `🏆 Shared server goal set to **${Number(state.goal).toLocaleString()} TFs**. Current total: **${Number(state.total_tf).toLocaleString()}**.`,
-            flags: MessageFlags.Ephemeral,
-          });
-          return;
-        }
-
-        await interaction.reply({
-          content: 'Choose an action, set repeat to a number from 1-500, or set a server goal. Farm messages are restricted to ' + (targetChannelId ? `<#${targetChannelId}>.` : 'the channel configured with /setup.'),
-          flags: MessageFlags.Ephemeral,
-        });
-        return;
-      }
-
 
       case 'advertisement': {
         if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
