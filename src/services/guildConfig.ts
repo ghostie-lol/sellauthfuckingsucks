@@ -42,7 +42,6 @@ async function ensureTable(): Promise<void> {
         verified_customer_role_id TEXT,
         vip_buyer_role_id TEXT,
         stock_alert_role_id TEXT,
-        swear_farm_channel_id TEXT,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `).then(() => undefined).catch((error: unknown) => {
@@ -64,7 +63,6 @@ const columns: Record<keyof GuildConfigPatch, string> = {
   verifiedCustomerRoleId: 'verified_customer_role_id',
   vipBuyerRoleId: 'vip_buyer_role_id',
   stockAlertRoleId: 'stock_alert_role_id',
-  swearFarmChannelId: 'swear_farm_channel_id',
 };
 
 function mapRow(row: any, guildId: string): GuildConfig {
