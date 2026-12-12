@@ -93,17 +93,38 @@ client.on('interactionCreate', async (interaction: Interaction) => {
 
 
 const ticketAiLastReply = new Map<string, number>();
+const ticketAiEscalated = new Set<string>();
 const TICKET_AI_COOLDOWN_MS = 2500;
+const HUMAN_SUPPORT_IDS = ['1387539987393675264', '1548094742620012647'] as const;
 
 client.on('messageCreate', async (message) => {
   if (!message.guild || message.author.bot || !message.inGuild()) return;
   // Ignore users who should not receive ticket AI replies.
   if (['41t._', 'gbradley1220'].includes(message.author.username.toLowerCase())) return;
-  if (!message.channel.isTextBased() || !('topic' in message.channel)) return;
+  if (!message.channel.isTextBased() || !('name' in message.channel)) return;
 
-  // AI replies only in ticket channels created by this bot.
-  const topic = message.channel.topic;
-  if (typeof topic !== 'string' || !topic.startsWith('ticket-owner:')) return;
+  // Support every text channel whose name begins with "ticket" or "tickets".
+  const channelName = message.channel.name;
+  if (typeof channelName !== 'string' || !channelName.toLowerCase().startsWith('ticket')) return;
+
+  // Escalate requests for a real person before applying the normal AI cooldown.
+  const asksForHuman =
+    /\b(?:can i|could i|may i|i need|i want|let me|please|need|want|request|speak|talk|chat|contact|reach|connect|transfer me|get me|escalate)\b/i.test(message.content) &&
+    /\b(?:human|real person|actual person|staff|admin|administrator|moderator|mod|b4|agent|support)\b/i.test(message.content);
+
+  if (asksForHuman) {
+    if (!ticketAiEscalated.has(message.channel.id)) {
+      ticketAiEscalated.add(message.channel.id);
+      await message.reply({
+        content: `I've notified the B4 team. Someone will help you here soon. <@1387539987393675264> <@1548094742620012647>`,
+        allowedMentions: { users: [...HUMAN_SUPPORT_IDS], repliedUser: false },
+      }).catch((error) => {
+        ticketAiEscalated.delete(message.channel.id);
+        console.error('Ticket human-support escalation failed:', error);
+      });
+    }
+    return;
+  }
 
   if (!config.ai.apiKey) {
     // Avoid spamming setup instructions; tell each ticket only once.
@@ -154,7 +175,7 @@ Behavior:
           },
           { role: 'user', content: `Discord username: ${message.author.username}\nMessage: ${message.content.slice(0, 3500)}` },
         ],
-        max_completion_tokens: 350,
+        max_tokens: 350,
       }),
       signal: AbortSignal.timeout(20000),
     });
