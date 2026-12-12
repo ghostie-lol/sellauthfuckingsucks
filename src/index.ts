@@ -110,7 +110,7 @@ client.on('messageCreate', async (message) => {
   // Escalate requests for a real person before applying the normal AI cooldown.
   const asksForHuman =
     /\b(?:can i|could i|may i|i need|i want|let me|please|need|want|request|speak|talk|chat|contact|reach|connect|transfer me|get me|escalate)\b/i.test(message.content) &&
-    /\b(?:human|real person|actual person|staff|admin|administrator|moderator|mod|b4|agent|support)\b/i.test(message.content);
+    /\b(?:human|human being|real person|actual person|person|someone|live agent|staff|admin|administrator|moderator|mod|b4|agent|support)\b/i.test(message.content);
 
   if (asksForHuman) {
     if (!ticketAiEscalated.has(message.channel.id)) {
