@@ -19,9 +19,9 @@ export const config = {
   },
 
   ai: {
-    apiKey: process.env.OPENAI_API_KEY || process.env.AI_API_KEY || '',
-    baseUrl: (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, ''),
-    model: process.env.AI_MODEL || 'gpt-4o-mini',
+    apiKey: process.env.NVIDIA_API_KEY || process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '',
+    baseUrl: (process.env.AI_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, ''),
+    model: process.env.AI_MODEL || 'nvidia/nvidia-nemotron-nano-9b-v2',
   },
 
   // Legacy environment IDs are retained for the one-time import into DISCORD_GUILD_ID.
