@@ -25,9 +25,9 @@ Required:
 
 Optional:
 - `PGSSL=true` when your PostgreSQL provider requires SSL
-- `OPENAI_API_KEY` or `AI_API_KEY`
-- `AI_BASE_URL`
-- `AI_MODEL`
+- `NVIDIA_API_KEY` for NVIDIA NIM ticket support (or `AI_API_KEY` as a generic fallback)
+- `AI_BASE_URL` to override the default NVIDIA NIM endpoint
+- `AI_MODEL` to override the default `nvidia/nvidia-nemotron-nano-9b-v2` model
 
 The previous single-server ID variables are still supported for a one-time legacy import into the server named by `DISCORD_GUILD_ID`. These values are not used as global defaults and are not required for new servers:
 - `DISCORD_GUILD_ID`
